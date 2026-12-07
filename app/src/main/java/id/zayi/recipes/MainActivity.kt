@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -201,21 +202,23 @@ private fun RecipesRoot(
                 Row(
                     Modifier.fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .statusBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("Zayi Recipes",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f))
                     if (store.offline) {
                         Text("Offline",
                             color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.labelLarge)
+                            style = MaterialTheme.typography.labelMedium)
                         Spacer(Modifier.width(10.dp))
                     }
                     Box {
                         BorderedButton(
                             text = "Settings",
+                            compact = true,
                             icon = Icons.Filled.Settings,
                             onClick = {
                                 destination = Destination.Settings

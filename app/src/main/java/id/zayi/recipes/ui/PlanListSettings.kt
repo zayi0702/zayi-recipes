@@ -90,7 +90,7 @@ fun ShoppingScreen(
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(16.dp)) {
             Text("Shopping list",
-                style = MaterialTheme.typography.headlineMedium)
+                style = MaterialTheme.typography.titleLarge)
             Text(
                 if (store.offline) {
                     "Offline. Changes save on this phone and sync later."
@@ -364,7 +364,7 @@ fun PlanScreen(
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(16.dp)) {
             Text("Meal plan",
-                style = MaterialTheme.typography.headlineMedium)
+                style = MaterialTheme.typography.titleLarge)
             Text(
                 "Week of ${weekStart.format(rangeFormatter)} to " +
                     weekStart.plusDays(6).format(rangeFormatter) +
@@ -595,7 +595,7 @@ fun SettingsScreen(store: AppStore, onShowUpdate: () -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Settings", style = MaterialTheme.typography.headlineMedium)
+        Text("Settings", style = MaterialTheme.typography.titleLarge)
         Text(
             "Signed in as ${store.secrets.username.ifBlank { "you" }}",
             style = MaterialTheme.typography.bodyMedium,

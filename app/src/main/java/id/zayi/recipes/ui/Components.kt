@@ -66,7 +66,7 @@ fun PrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(52.dp),
+        modifier = modifier.height(48.dp),
         shape = RoundedCornerShape(House.Radius),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
@@ -93,11 +93,14 @@ fun BorderedButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
     selected: Boolean = false,
+    compact: Boolean = false,
 ) {
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(52.dp),
+        modifier = modifier.height(if (compact) 40.dp else 48.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            horizontal = if (compact) 12.dp else 16.dp, vertical = 0.dp),
         shape = RoundedCornerShape(House.Radius),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = if (selected) {
@@ -119,10 +122,14 @@ fun BorderedButton(
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null,
-                modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
+                modifier = Modifier.size(if (compact) 18.dp else 20.dp))
+            Spacer(Modifier.width(6.dp))
         }
-        Text(text, style = MaterialTheme.typography.labelLarge)
+        Text(text, style = if (compact) {
+            MaterialTheme.typography.labelMedium
+        } else {
+            MaterialTheme.typography.labelLarge
+        }, maxLines = 1)
     }
 }
 
@@ -136,7 +143,7 @@ fun ActionChip(
 ) {
     Box(
         modifier
-            .height(48.dp)
+            .height(36.dp)
             .clip(RoundedCornerShape(999.dp))
             .background(
                 if (selected) MaterialTheme.colorScheme.primary
@@ -148,12 +155,12 @@ fun ActionChip(
                 RoundedCornerShape(999.dp),
             )
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             color = if (selected) MaterialTheme.colorScheme.onPrimary
             else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -172,7 +179,7 @@ fun SectionTitle(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(title, style = MaterialTheme.typography.titleMedium)
             if (note.isNotBlank()) {
                 Text(note, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -359,7 +366,7 @@ fun ContinueCookingButton(
 ) {
     Row(
         modifier
-            .height(56.dp)
+            .height(52.dp)
             .clip(RoundedCornerShape(999.dp))
             .background(MaterialTheme.colorScheme.primary)
             .border(1.dp, MaterialTheme.colorScheme.outline,

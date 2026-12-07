@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.2 — 2026-12-07
+
+Smaller, tighter screens.
+
+- Filter and sort chips are compact now. More recipes
+  fit on the screen.
+- The Search screen lost its description line. The
+  search box hint says enough.
+- The recipe count sits on one line.
+- The top bar no longer touches the phone clock.
+  Settings is a normal-size button.
+- Headings on Home, Plan, List, and Settings are
+  smaller. Back buttons are compact.
+
 ## 1.0.1 — 2026-12-07
 
 Audit fixes.

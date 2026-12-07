@@ -194,10 +194,10 @@ fun HomeScreen(
                 item {
                     Column(Modifier.padding(horizontal = 16.dp)) {
                         Text("Zayi Recipes",
-                            style = MaterialTheme.typography.headlineMedium)
+                            style = MaterialTheme.typography.titleLarge)
                         Text(
                             "${home.total} recipes · English and Indonesian",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme
                                 .onSurfaceVariant)
                         if (store.offline) {
@@ -232,6 +232,7 @@ fun HomeScreen(
                                             onClick = {
                                                 store.refreshHome()
                                             },
+                                            compact = true,
                                             icon = Icons.Filled.Shuffle)
                                     }
                                 } else {
@@ -375,13 +376,10 @@ fun SearchScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text("Search",
-                style = MaterialTheme.typography.headlineMedium)
-            Text("Type in English or Indonesian. Both find the same recipes.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(12.dp))
+                style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -402,8 +400,8 @@ fun SearchScreen(
                 keyboardOptions = KeyboardOptions(
                     imeAction = ImeAction.Search),
             )
-            Spacer(Modifier.height(12.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Spacer(Modifier.height(8.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 item {
                     ActionChip(
                         text = if (tag.isBlank()) "Tag"
@@ -471,7 +469,7 @@ fun SearchScreen(
                 }
             }
             if (fridgeMode) {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
                 Text("What is in my fridge?",
                     style = MaterialTheme.typography.titleSmall)
                 Text(
@@ -480,7 +478,7 @@ fun SearchScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(fridge.toList()) { item ->
                         ActionChip(text = "$item  ×", selected = true,
                             onClick = { fridge.remove(item) })
@@ -491,16 +489,22 @@ fun SearchScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    when {
-                        loading && results.isEmpty() -> "Searching…"
-                        store.offline -> "Offline"
-                        else -> "$total recipes"
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f))
+            Spacer(Modifier.height(8.dp))
+            Text(
+                when {
+                    loading && results.isEmpty() -> "Searching…"
+                    store.offline -> "Offline"
+                    else -> "$total recipes"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false)
+            Spacer(Modifier.height(6.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 for ((value, label) in listOf(
                     "match" to "Best match",
                     "fastest" to "Fastest",
@@ -508,7 +512,6 @@ fun SearchScreen(
                 )) {
                     ActionChip(text = label, selected = sort == value,
                         onClick = { sort = value })
-                    Spacer(Modifier.width(8.dp))
                 }
             }
             if (maxMinutes != null) {
@@ -668,15 +671,17 @@ fun FilterPickerDialog(
 @Composable
 fun BackBar(title: String, onBack: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(12.dp),
+        Modifier.fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BorderedButton(
             text = "Back",
+            compact = true,
             onClick = onBack,
             icon = Icons.AutoMirrored.Filled.ArrowBack)
         Spacer(Modifier.width(12.dp))
-        Text(title, style = MaterialTheme.typography.titleLarge,
+        Text(title, style = MaterialTheme.typography.titleMedium,
             maxLines = 1)
     }
 }

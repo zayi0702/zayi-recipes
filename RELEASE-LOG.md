@@ -1,5 +1,13 @@
 # Release log
 
+## 1.0.2 — 2026-12-07
+
+Compact UI from Zen screenshot: ActionChip 48dp to 36dp
+with labelMedium, buttons 52dp to 48dp, compact 40dp
+variant for Settings, Back, and Shuffle, status-bar
+inset on the top bar, Search description line removed,
+count on its own line, headings shrunk app-wide.
+
 ## 1.0.1 — 2026-12-07
 
 Audit fixes: offline favourite photos, favourite row
