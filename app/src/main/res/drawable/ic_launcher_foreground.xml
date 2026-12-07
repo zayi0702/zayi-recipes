@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Copper plate ring with steam: house colours, no emoji. -->
+    <path android:fillColor="#d08a4e"
+        android:pathData="M54,30 a24,24 0 1,0 0.01,0 M54,38 a16,16 0 1,1 -0.01,0 Z"
+        android:fillType="evenOdd"/>
+    <path android:strokeColor="#d9d4cb" android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M44,24 c-3,-4 3,-6 0,-10 M54,24 c-3,-4 3,-6 0,-10 M64,24 c-3,-4 3,-6 0,-10"/>
+    <path android:fillColor="#d08a4e"
+        android:pathData="M30,84 h48 v5 h-48 Z"/>
+</vector>
