@@ -88,7 +88,7 @@ class AppStore(context: Context) {
     fun refreshHome() {
         if (!loggedIn) return
         scope.launch {
-            homeLoading = home == null
+            homeLoading = true
             try {
                 val fresh = api.home()
                 home = fresh
@@ -113,6 +113,19 @@ class AppStore(context: Context) {
                 if (local.cachedDetail(card.slug) == null) {
                     runCatching {
                         local.cacheDetail(api.detail(card.slug))
+                    }
+                }
+                // Photo too, so a favourite opens whole offline.
+                if (card.has_image) {
+                    runCatching {
+                        val loader = coil.ImageLoader(appContext)
+                        val request = coil.request.ImageRequest
+                            .Builder(appContext)
+                            .data(api.imageUrl(card.slug))
+                            .addHeader(api.authHeader().first,
+                                api.authHeader().second)
+                            .build()
+                        loader.execute(request)
                     }
                 }
             }
@@ -161,7 +174,13 @@ class AppStore(context: Context) {
             fun flip(cards: List<RecipeCard>) = cards.map {
                 if (it.slug == slug) it.copy(favourite = favourite) else it
             }
-            current.copy(rows = current.rows.mapValues { flip(it.value) })
+            val rows = current.rows.mapValues { flip(it.value) }
+                .toMutableMap()
+            if (!favourite) {
+                rows["favourites"] = rows["favourites"].orEmpty()
+                    .filter { it.slug != slug }
+            }
+            current.copy(rows = rows)
         }
         scope.launch {
             try {

@@ -1,5 +1,11 @@
 # Release log
 
+## 1.0.1 — 2026-12-07
+
+Audit fixes: offline favourite photos, favourite row
+removal, pull-to-refresh state, share-import duplicate
+guard. Server recipes-bridge 1.0.1.
+
 ## 1.0.0 — 2026-12-07
 
 First release. Sign-in, home, bilingual search and filters,

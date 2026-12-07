@@ -170,19 +170,14 @@ fun HomeScreen(
     onSearch: () -> Unit,
 ) {
     val home = store.home
-    var refreshing by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         store.refreshHome()
         store.loadFilters()
         store.refreshShopping()
     }
     PullToRefreshBox(
-        isRefreshing = refreshing,
-        onRefresh = {
-            refreshing = true
-            store.refreshHome()
-            refreshing = false
-        },
+        isRefreshing = store.homeLoading && home != null,
+        onRefresh = { store.refreshHome() },
         modifier = Modifier.fillMaxSize(),
     ) {
         when {

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1 — 2026-12-07
+
+Audit fixes.
+
+- Favourite photos download with the recipe, so a
+  favourite opens whole with no signal.
+- Removing a favourite clears its Home row at once.
+- Pull to refresh shows until the answer lands.
+- Sharing the same link twice saves it once.
+
 ## 1.0.0 — 2026-12-07
 
 First release.
