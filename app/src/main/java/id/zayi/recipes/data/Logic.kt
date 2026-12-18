@@ -47,12 +47,98 @@ fun foodLabel(food: String, indonesianFirst: Boolean): String {
     return if (indonesianFirst) "$id ($en)" else "$en ($id)"
 }
 
+/**
+ * Section heading stored as ingredient row, e.g. "Bahan Isi:".
+ * Returns heading text, or null for real ingredient.
+ * Headings get no checkbox and no shopping line.
+ */
+fun ingredientHeading(ingredient: Ingredient): String? {
+    if (ingredient.title.isNotBlank() && ingredient.food.isBlank()) {
+        return ingredient.title.trim()
+    }
+    if (ingredient.quantity > 0.0 || ingredient.unit.isNotBlank()) return null
+    val text = ingredient.display.ifBlank { ingredient.food }.trim()
+    if (text.isBlank() || text.any { it.isDigit() }) return null
+    val words = text.trimEnd(':').split(Regex("\\s+")).filter { it.isNotBlank() }
+    if (words.size > 6) return null
+    val lower = text.lowercase()
+    val known = Regex(
+        "^(bahan|bumbu|saus|sauce|topping|pelengkap|isi|adonan|" +
+            "marinasi|kuah|sambal|for\\b.*|ingredients?)\\b.*"
+    )
+    return if (text.endsWith(":") || known.matches(lower)) {
+        text.trimEnd(':').trim()
+    } else null
+}
+
+private val UNICODE_FRACTIONS = mapOf(
+    '⅛' to 0.125, '¼' to 0.25, '⅓' to 1.0 / 3, '½' to 0.5,
+    '⅔' to 2.0 / 3, '¾' to 0.75,
+)
+
+/** Parse one amount token: "2", "1,5", "1/2", "½", "1½", "1 ½". */
+private fun parseAmount(token: String): Double? {
+    val t = token.trim()
+    UNICODE_FRACTIONS[t.lastOrNull()]?.let { frac ->
+        val whole = t.dropLast(1).trim()
+        return if (whole.isEmpty()) frac
+        else whole.toDoubleOrNull()?.plus(frac)
+    }
+    if ('/' in t) {
+        // Mixed number "1 1/2": whole part before the fraction.
+        val space = t.lastIndexOf(' ')
+        if (space > 0) {
+            val whole = t.substring(0, space).trim()
+                .toDoubleOrNull() ?: return null
+            val frac = parseAmount(t.substring(space + 1))
+                ?: return null
+            return whole + frac
+        }
+        val bits = t.split('/', limit = 2)
+        val num = bits[0].trim().toDoubleOrNull() ?: return null
+        val den = bits[1].trim().toDoubleOrNull() ?: return null
+        return if (den != 0.0) num / den else null
+    }
+    return t.replace(',', '.').toDoubleOrNull()
+}
+
+private val AMOUNT = """(?:\d+\s+\d+\s*/\s*\d+|\d+\s*[⅛¼⅓½⅔¾]|\d+(?:[.,]\d+)?(?:\s*/\s*\d+)?|[⅛¼⅓½⅔¾])"""
+private val LEADING_AMOUNT = Regex(
+    // Unit may touch the amount: "350-400g ayam", "500ml santan".
+    """^\s*($AMOUNT)(?:\s*[-–]\s*($AMOUNT))?(?=\s|$|[a-zA-Z])"""
+)
+
+/**
+ * Scale a display-only ingredient line ("350 gr paha ayam",
+ * "1/2-1 sdt rosemary") whose quantity field is empty.
+ * About 2,227 live rows look like this; without this the
+ * scale buttons appear to do nothing on them.
+ */
+fun scaleDisplayText(text: String, scale: Double): String {
+    if (scale == 1.0 || text.isBlank()) return text
+    val match = LEADING_AMOUNT.find(text) ?: return text
+    val first = parseAmount(match.groupValues[1]) ?: return text
+    val second = match.groupValues[2].takeIf { it.isNotBlank() }
+        ?.let { parseAmount(it) }
+    val scaled = if (second != null) {
+        "${formatQuantity(first * scale)}-" +
+            formatQuantity(second * scale)
+    } else {
+        formatQuantity(first * scale)
+    }
+    if (scaled.isBlank()) return text
+    return scaled + text.substring(match.range.last + 1)
+}
+
 /** One ingredient line at a scale, in the chosen language. */
 fun ingredientLine(
     ingredient: Ingredient,
     scale: Double,
     indonesianFirst: Boolean,
 ): String {
+    if (ingredient.quantity <= 0.0 && ingredient.display.isNotBlank()) {
+        return scaleDisplayText(ingredient.display, scale)
+    }
     val food = foodLabel(ingredient.food, indonesianFirst)
     val parts = listOf(
         formatQuantity(ingredient.quantity * scale),

@@ -56,6 +56,8 @@ import id.zayi.recipes.data.RecipeDetail
 import id.zayi.recipes.data.ThemeChoice
 import id.zayi.recipes.data.updateBadgeVersion
 import id.zayi.recipes.ui.BackBar
+import id.zayi.recipes.ui.BrandMark
+import id.zayi.recipes.ui.IconActionButton
 import id.zayi.recipes.ui.BorderedButton
 import id.zayi.recipes.ui.ContinueCookingButton
 import id.zayi.recipes.ui.CookingScreen
@@ -71,7 +73,24 @@ import id.zayi.recipes.ui.UpdateDialog
 import id.zayi.recipes.ui.ZayiRecipesTheme
 import kotlinx.coroutines.launch
 
-class ZayiApp : Application()
+class ZayiApp : Application(), coil.ImageLoaderFactory {
+    // One shared loader: big disk cache so recipe photos load once,
+    // then paint from phone storage. Server images are private, so
+    // cache stays on device only (never shared/CDN).
+    override fun newImageLoader(): coil.ImageLoader =
+        coil.ImageLoader.Builder(this)
+            .memoryCache {
+                coil.memory.MemoryCache.Builder(this)
+                    .maxSizePercent(0.25).build()
+            }
+            .diskCache {
+                coil.disk.DiskCache.Builder()
+                    .directory(cacheDir.resolve("recipe_images"))
+                    .maxSizeBytes(256L * 1024 * 1024).build()
+            }
+            .respectCacheHeaders(false)
+            .build()
+}
 
 private enum class Tab(val label: String) {
     HOME("Home"), SEARCH("Search"), PLAN("Plan"), LIST("List")
@@ -79,7 +98,8 @@ private enum class Tab(val label: String) {
 
 private sealed interface Destination {
     data class Detail(val card: RecipeCard) : Destination
-    data class Cook(val detail: RecipeDetail, val startStep: Int) :
+    data class Cook(val detail: RecipeDetail, val startStep: Int,
+        val scale: Double = 1.0) :
         Destination
     data object Settings : Destination
     data class PickForPlan(val dateIso: String, val entryType: String) :
@@ -181,7 +201,13 @@ private fun RecipesRoot(
     }
 
     if (!store.loggedIn) {
-        Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+        Scaffold(snackbarHost = { SnackbarHost(snackbar) { data ->
+                androidx.compose.material3.Snackbar(
+                    snackbarData = data,
+                    containerColor = MaterialTheme.colorScheme.inverseSurface,
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+            } }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 LoginScreen(store)
             }
@@ -196,7 +222,13 @@ private fun RecipesRoot(
         destination !is Destination.Cook
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { SnackbarHost(snackbar) { data ->
+                androidx.compose.material3.Snackbar(
+                    snackbarData = data,
+                    containerColor = MaterialTheme.colorScheme.inverseSurface,
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+            } },
         topBar = {
             if (destination == null) {
                 Row(
@@ -206,41 +238,51 @@ private fun RecipesRoot(
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    BrandMark(size = 36.dp)
+                    Spacer(Modifier.width(10.dp))
                     Text("Zayi Recipes",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f))
                     if (store.offline) {
                         Text("Offline",
                             color = MaterialTheme.colorScheme.primary,
                             style = MaterialTheme.typography.labelMedium)
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(6.dp))
                     }
-                    Box {
-                        BorderedButton(
-                            text = "Settings",
-                            compact = true,
-                            icon = Icons.Filled.Settings,
-                            onClick = {
-                                destination = Destination.Settings
-                            })
-                        if (badge != null) {
-                            Box(
-                                Modifier.size(14.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.Red)
-                                    .align(Alignment.TopEnd))
-                        }
-                    }
+                    IconActionButton(
+                        icon = Icons.Filled.Settings,
+                        label = "Settings",
+                        showDot = badge != null,
+                        onClick = {
+                            destination = Destination.Settings
+                        })
                 }
             }
         },
         bottomBar = {
             if (destination == null) {
-                NavigationBar {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ) {
                     for (item in Tab.entries) {
                         NavigationBarItem(
                             selected = tab == item,
                             onClick = { tab = item },
+                            colors = androidx.compose.material3
+                                .NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme
+                                        .colorScheme
+                                        .onPrimaryContainer,
+                                    selectedTextColor = MaterialTheme
+                                        .colorScheme.primary,
+                                    indicatorColor = MaterialTheme
+                                        .colorScheme.primaryContainer,
+                                    unselectedIconColor = MaterialTheme
+                                        .colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme
+                                        .colorScheme.onSurfaceVariant,
+                                ),
                             icon = {
                                 val icon = when (item) {
                                     Tab.HOME -> Icons.Filled.Home
@@ -252,7 +294,13 @@ private fun RecipesRoot(
                                     store.shopping?.items
                                         ?.any { !it.checked } == true) {
                                     BadgedBox(badge = {
-                                        Badge {
+                                        Badge(
+                                            containerColor =
+                                                MaterialTheme.colorScheme
+                                                    .secondary,
+                                            contentColor =
+                                                MaterialTheme.colorScheme
+                                                    .onSecondary) {
                                             Text(store.shopping!!.items
                                                 .count { !it.checked }
                                                 .toString())
@@ -337,12 +385,12 @@ private fun RecipesRoot(
                         store = store,
                         card = dest.card,
                         onBack = { destination = null },
-                        onCook = { detail ->
+                        onCook = { detail, scale ->
                             val start = store.cookingPlace
                                 ?.takeIf { it.slug == detail.slug }
                                 ?.stepIndex ?: 0
                             destination =
-                                Destination.Cook(detail, start)
+                                Destination.Cook(detail, start, scale)
                         },
                         onSearchFilter = { kind, value, label ->
                             searchSeed = SearchSeed(
@@ -366,6 +414,7 @@ private fun RecipesRoot(
                         store = store,
                         detail = dest.detail,
                         startStep = dest.startStep,
+                        scale = dest.scale,
                         onBack = {
                             destination =
                                 Destination.Detail(dest.detail.toCard())

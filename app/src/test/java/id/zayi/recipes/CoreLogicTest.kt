@@ -7,6 +7,7 @@ import id.zayi.recipes.data.ShoppingItem
 import id.zayi.recipes.data.foodLabel
 import id.zayi.recipes.data.formatQuantity
 import id.zayi.recipes.data.formatTimer
+import id.zayi.recipes.data.ingredientHeading
 import id.zayi.recipes.data.ingredientLine
 import id.zayi.recipes.data.isNewerVersion
 import id.zayi.recipes.data.mirrorUpdateInfo
@@ -55,6 +56,54 @@ class CoreLogicTest {
             quantity = 1.0, unit = "sdt", food = "garam (salt)")
         assertEquals("½ sdt garam (salt)",
             ingredientLine(half, 0.5, indonesianFirst = true))
+        // Display-only rows (quantity field empty) must scale too.
+        val displayOnly = Ingredient(display = "350 gr paha ayam giling")
+        assertEquals("700 gr paha ayam giling",
+            ingredientLine(displayOnly, 2.0, indonesianFirst = true))
+        assertEquals("175 gr paha ayam giling",
+            ingredientLine(displayOnly, 0.5, indonesianFirst = true))
+        val range = Ingredient(display = "1/2-1 sdt rosemary")
+        assertEquals("1-2 sdt rosemary",
+            ingredientLine(range, 2.0, indonesianFirst = true))
+        // Unit touching the amount, mixed numbers, fractions.
+        assertEquals("700-800g ayam", ingredientLine(
+            Ingredient(display = "350-400g ayam"),
+            2.0, indonesianFirst = true))
+        assertEquals("175-200g ayam", ingredientLine(
+            Ingredient(display = "350-400g ayam"),
+            0.5, indonesianFirst = true))
+        assertEquals("10-12 bawang putih", ingredientLine(
+            Ingredient(display = "5-6 bawang putih"),
+            2.0, indonesianFirst = true))
+        assertEquals("1 sdm gula cokelat", ingredientLine(
+            Ingredient(display = "1/2 sdm gula cokelat"),
+            2.0, indonesianFirst = true))
+        assertEquals("3 sdm tepung", ingredientLine(
+            Ingredient(display = "1 1/2 sdm tepung"),
+            2.0, indonesianFirst = true))
+        assertEquals("1000ml santan", ingredientLine(
+            Ingredient(display = "500ml santan"),
+            2.0, indonesianFirst = true))
+        val noAmount = Ingredient(
+            food = "air (water)", display = "air (water) secukupnya")
+        assertEquals("air (water) secukupnya",
+            ingredientLine(noAmount, 2.0, indonesianFirst = true))
+    }
+
+    @Test
+    fun ingredientHeadingsHaveNoCheckbox() {
+        assertEquals("Bahan Isi", ingredientHeading(
+            Ingredient(display = "Bahan Isi:", food = "Bahan Isi:")))
+        assertEquals("Bahan Bumbu", ingredientHeading(
+            Ingredient(display = "Bahan Bumbu:")))
+        assertEquals("Saus", ingredientHeading(
+            Ingredient(title = "Saus")))
+        assertNull(ingredientHeading(Ingredient(
+            quantity = 200.0, unit = "gr",
+            food = "kacang tanah", display = "200 gr kacang tanah")))
+        assertNull(ingredientHeading(Ingredient(
+            food = "Romaine lettuce & Timun",
+            display = "Romaine lettuce & Timun")))
     }
 
     @Test

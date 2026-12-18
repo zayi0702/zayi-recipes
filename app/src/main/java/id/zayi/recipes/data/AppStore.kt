@@ -96,6 +96,7 @@ class AppStore(context: Context) {
                 offline = false
                 local.cacheJson("home", api.json.encodeToString(fresh))
                 cacheFavouritesOffline(fresh)
+                prefetchHomeImages(fresh)
             } catch (e: ApiException) {
                 handleError(e)
                 if (home == null && !e.signedOut) homeError = e.message
@@ -118,7 +119,7 @@ class AppStore(context: Context) {
                 // Photo too, so a favourite opens whole offline.
                 if (card.has_image) {
                     runCatching {
-                        val loader = coil.ImageLoader(appContext)
+                        val loader = coil.Coil.imageLoader(appContext)
                         val request = coil.request.ImageRequest
                             .Builder(appContext)
                             .data(api.imageUrl(card.slug))
@@ -130,6 +131,24 @@ class AppStore(context: Context) {
                 }
             }
         }
+    }
+
+    /** Warm photo cache for home rails, deduped, first 30 cards. */
+    private fun prefetchHomeImages(home: HomeResponse) {
+        val loader = coil.Coil.imageLoader(appContext)
+        home.rows.values.flatten()
+            .filter { it.has_image }
+            .distinctBy { it.slug }
+            .take(30)
+            .forEach { card ->
+                loader.enqueue(
+                    coil.request.ImageRequest.Builder(appContext)
+                        .data(api.imageUrl(card.slug))
+                        .addHeader(api.authHeader().first,
+                            api.authHeader().second)
+                        .size(480, 360)
+                        .build())
+            }
     }
 
     fun loadFilters() {

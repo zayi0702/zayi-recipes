@@ -30,18 +30,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -75,6 +78,7 @@ import id.zayi.recipes.data.TimerService
 import id.zayi.recipes.data.TimerStore
 import id.zayi.recipes.data.formatQuantity
 import id.zayi.recipes.data.formatTimer
+import id.zayi.recipes.data.ingredientHeading
 import id.zayi.recipes.data.ingredientLine
 import id.zayi.recipes.data.timersInStep
 import kotlinx.coroutines.delay
@@ -87,7 +91,7 @@ fun DetailScreen(
     store: AppStore,
     card: RecipeCard,
     onBack: () -> Unit,
-    onCook: (RecipeDetail) -> Unit,
+    onCook: (RecipeDetail, Double) -> Unit,
     onSearchFilter: (kind: String, value: String, label: String) -> Unit,
     onOpenList: () -> Unit,
 ) {
@@ -140,42 +144,73 @@ fun DetailScreen(
                     1.0
                 }
                 LazyColumn(
-                    Modifier.fillMaxSize(),
+                    Modifier.weight(1f),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     item {
-                        RecipePhoto(
-                            hasImage = current.has_image,
-                            imageUrl = store.api.imageUrl(current.slug),
-                            authHeader = store.api.authHeader(),
-                            title = current.title,
-                            modifier = Modifier.fillMaxWidth()
-                                .aspectRatio(16f / 10f),
-                        )
+                        Box {
+                            RecipePhoto(
+                                hasImage = current.has_image,
+                                imageUrl = store.api
+                                    .imageUrl(current.slug),
+                                authHeader = store.api.authHeader(),
+                                title = current.title,
+                                corner = House.CardRadius,
+                                modifier = Modifier.fillMaxWidth()
+                                    .aspectRatio(16f / 10f),
+                            )
+                            FavouriteButton(
+                                favourite = current.favourite,
+                                onClick = {
+                                    val next = !current.favourite
+                                    detail = current.copy(
+                                        favourite = next)
+                                    store.setFavourite(
+                                        current.slug, next)
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(8.dp))
+                        }
                     }
                     item {
                         Column {
                             Text(current.title,
                                 style = MaterialTheme.typography
                                     .headlineMedium)
-                            val meta = listOf(
-                                current.minutes?.let { "$it minutes" }
-                                    .orEmpty(),
-                                current.yield_text,
-                                if (current.last_cooked.isNotBlank()) {
-                                    "Last cooked " +
-                                        current.last_cooked
-                                            .substringBefore("T")
-                                } else {
-                                    ""
+                            val metaChips = listOfNotNull(
+                                current.minutes?.let {
+                                    "$it minutes" to
+                                        Icons.Filled.Schedule
                                 },
-                            ).filter { it.isNotBlank() }
-                                .joinToString(" · ")
-                            if (meta.isNotBlank()) {
-                                Text(meta,
-                                    color = MaterialTheme.colorScheme
-                                        .onSurfaceVariant)
+                                current.yield_text
+                                    .takeIf { it.isNotBlank() }
+                                    ?.let { it to null },
+                                current.last_cooked
+                                    .takeIf { it.isNotBlank() }
+                                    ?.let {
+                                        "Last cooked " +
+                                            it.substringBefore("T") to
+                                            null
+                                    },
+                            )
+                            if (metaChips.isNotEmpty() ||
+                                store.offline) {
+                                Spacer(Modifier.height(10.dp))
+                                LazyRow(
+                                    horizontalArrangement =
+                                        Arrangement.spacedBy(8.dp)) {
+                                    items(metaChips) { (label, icon) ->
+                                        MetaChip(label, icon)
+                                    }
+                                    if (store.offline) {
+                                        item {
+                                            MetaChip(
+                                                "Offline · saved copy")
+                                        }
+                                    }
+                                }
                             }
                             if (current.description.isNotBlank()) {
                                 Spacer(Modifier.height(8.dp))
@@ -183,25 +218,12 @@ fun DetailScreen(
                                     style = MaterialTheme.typography
                                         .bodyLarge)
                             }
-                            if (store.offline) {
-                                Text("Offline. Showing the saved copy.",
-                                    color = MaterialTheme.colorScheme
-                                        .primary,
-                                    style = MaterialTheme.typography
-                                        .bodySmall)
-                            }
                         }
                     }
                     item {
                         Column(
                             verticalArrangement =
                                 Arrangement.spacedBy(10.dp)) {
-                            PrimaryButton(
-                                text = "Start cooking",
-                                onClick = { onCook(current) },
-                                icon = Icons.Filled.PlayArrow,
-                                modifier = Modifier.fillMaxWidth(),
-                                enabled = current.steps.isNotEmpty())
                             Row(
                                 horizontalArrangement =
                                     Arrangement.spacedBy(10.dp)) {
@@ -238,16 +260,7 @@ fun DetailScreen(
                                     },
                                     icon = Icons.Filled.ShoppingCart,
                                     modifier = Modifier.weight(1f),
-                                    enabled = !busy)
-                                FavouriteButton(
-                                    favourite = current.favourite,
-                                    onClick = {
-                                        val next = !current.favourite
-                                        detail = current.copy(
-                                            favourite = next)
-                                        store.setFavourite(
-                                            current.slug, next)
-                                    })
+                                    loading = busy)
                             }
                             Row(
                                 horizontalArrangement =
@@ -300,26 +313,58 @@ fun DetailScreen(
                             SectionTitle("Ingredients")
                             Spacer(Modifier.height(8.dp))
                             Row(
+                                Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(
+                                        House.Radius))
+                                    .background(MaterialTheme
+                                        .colorScheme.surface)
+                                    .border(1.dp, MaterialTheme
+                                        .colorScheme.outlineVariant,
+                                        RoundedCornerShape(
+                                            House.Radius))
+                                    .padding(horizontal = 8.dp,
+                                        vertical = 6.dp),
                                 verticalAlignment =
                                     Alignment.CenterVertically,
-                                horizontalArrangement =
-                                    Arrangement.spacedBy(10.dp),
                             ) {
-                                BorderedButton(
-                                    text = "Less",
+                                IconActionButton(
+                                    icon = Icons.Filled.Remove,
+                                    label = "Less servings",
                                     onClick = {
-                                        servings = (servings - 1)
-                                            .coerceAtLeast(1.0)
-                                    },
-                                    icon = Icons.Filled.Remove)
-                                Text(
-                                    "${formatQuantity(servings)} servings",
-                                    style = MaterialTheme.typography
-                                        .titleMedium)
-                                BorderedButton(
-                                    text = "More",
-                                    onClick = { servings += 1 },
-                                    icon = Icons.Filled.Add)
+                                        servings = if (servings > 1.0) {
+                                            servings - 1
+                                        } else {
+                                            0.5
+                                        }
+                                    })
+                                Column(
+                                    Modifier.weight(1f),
+                                    horizontalAlignment =
+                                        Alignment.CenterHorizontally,
+                                ) {
+                                    Text(
+                                        formatQuantity(servings),
+                                        style = MaterialTheme
+                                            .typography.titleLarge)
+                                    Text(
+                                        if (scale == 1.0) "servings"
+                                        else "servings · " +
+                                            formatQuantity(scale) +
+                                            "× amounts",
+                                        style = MaterialTheme
+                                            .typography.bodySmall,
+                                        color = MaterialTheme
+                                            .colorScheme
+                                            .onSurfaceVariant)
+                                }
+                                IconActionButton(
+                                    icon = Icons.Filled.Add,
+                                    label = "More servings",
+                                    onClick = {
+                                        servings +=
+                                            if (servings < 1.0) 0.5
+                                            else 1.0
+                                    })
                             }
                             if (current.servings == null) {
                                 Text(
@@ -334,23 +379,20 @@ fun DetailScreen(
                     }
                     items(current.ingredients.size) { index ->
                         val ingredient = current.ingredients[index]
-                        if (ingredient.title.isNotBlank() &&
-                            ingredient.food.isBlank()) {
-                            Text(ingredient.title,
+                        val heading = ingredientHeading(ingredient)
+                        if (heading != null) {
+                            Text(heading,
                                 style = MaterialTheme.typography
-                                    .titleMedium)
+                                    .titleMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(
+                                    top = 10.dp, bottom = 2.dp))
                         } else {
                             val isCrossed = index in crossed
+                            Column {
                             Row(
                                 Modifier.fillMaxWidth()
-                                    .clip(RoundedCornerShape(House.Radius))
-                                    .background(
-                                        MaterialTheme.colorScheme.surface)
-                                    .border(
-                                        1.dp,
-                                        MaterialTheme.colorScheme
-                                            .outlineVariant,
-                                        RoundedCornerShape(House.Radius))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .clickable(role = Role.Checkbox) {
                                         crossed = if (isCrossed) {
                                             crossed - index
@@ -397,41 +439,50 @@ fun DetailScreen(
                                     },
                                     modifier = Modifier.weight(1f))
                             }
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme
+                                    .outlineVariant)
+                            }
                         }
                     }
                     item { SectionTitle("Steps") }
                     items(current.steps.size) { index ->
                         val step = current.steps[index]
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(House.Radius))
-                                .background(
-                                    MaterialTheme.colorScheme.surface)
-                                .border(
-                                    1.dp,
-                                    MaterialTheme.colorScheme
-                                        .outlineVariant,
-                                    RoundedCornerShape(House.Radius))
-                                .padding(16.dp),
-                        ) {
-                            Box(
-                                Modifier.size(36.dp)
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(
-                                        MaterialTheme.colorScheme.primary),
-                                contentAlignment = Alignment.Center,
+                        Column {
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .padding(vertical = 4.dp),
                             ) {
-                                Text("${index + 1}",
-                                    color = MaterialTheme.colorScheme
-                                        .onPrimary,
+                                Box(
+                                    Modifier.size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme
+                                            .colorScheme
+                                            .primaryContainer),
+                                    contentAlignment =
+                                        Alignment.Center,
+                                ) {
+                                    Text("${index + 1}",
+                                        color = MaterialTheme
+                                            .colorScheme
+                                            .onPrimaryContainer,
+                                        style = MaterialTheme
+                                            .typography.labelLarge)
+                                }
+                                Spacer(Modifier.width(14.dp))
+                                Text(step.text,
                                     style = MaterialTheme.typography
-                                        .labelLarge)
+                                        .bodyLarge,
+                                    modifier = Modifier.weight(1f)
+                                        .padding(top = 8.dp))
                             }
-                            Spacer(Modifier.width(12.dp))
-                            Text(step.text,
-                                style = MaterialTheme.typography
-                                    .bodyLarge,
-                                modifier = Modifier.weight(1f))
+                            if (index < current.steps.size - 1) {
+                                HorizontalDivider(
+                                    modifier = Modifier
+                                        .padding(start = 54.dp),
+                                    color = MaterialTheme.colorScheme
+                                        .outlineVariant)
+                            }
                         }
                     }
                     if (current.notes.isNotEmpty()) {
@@ -473,6 +524,29 @@ fun DetailScreen(
                         }
                     }
                 }
+            }
+        }
+        current?.let { cur ->
+            val baseServings = cur.servings ?: 1.0
+            val scale = if (baseServings > 0) {
+                servings / baseServings
+            } else {
+                1.0
+            }
+            Column(
+                Modifier.fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme
+                        .outlineVariant)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                PrimaryButton(
+                    text = "Start cooking",
+                    onClick = { onCook(cur, scale) },
+                    icon = Icons.Filled.PlayArrow,
+                    modifier = Modifier.fillMaxWidth(),
+                    tall = true,
+                    enabled = cur.steps.isNotEmpty())
             }
         }
     }
@@ -557,6 +631,7 @@ fun CookingScreen(
     store: AppStore,
     detail: RecipeDetail,
     startStep: Int,
+    scale: Double = 1.0,
     onBack: () -> Unit,
     onDone: () -> Unit,
 ) {
@@ -641,20 +716,49 @@ fun CookingScreen(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
-            Text("Step ${stepIndex + 1} of ${detail.steps.size}",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(8.dp))
-            LinearProgressIndicator(
-                progress = {
-                    (stepIndex + 1).toFloat() /
-                        detail.steps.size.coerceAtLeast(1)
-                },
-                modifier = Modifier.fillMaxWidth().height(8.dp)
-                    .clip(RoundedCornerShape(999.dp)),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                MetaChip(
+                    "Step ${stepIndex + 1} of ${detail.steps.size}")
+                if (scale != 1.0) {
+                    MetaChip(formatQuantity(scale) + "× amounts")
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            if (detail.steps.size <= 24) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    for (i in detail.steps.indices) {
+                        Box(
+                            Modifier.weight(1f).height(6.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    if (i <= stepIndex) {
+                                        MaterialTheme.colorScheme
+                                            .primary
+                                    } else {
+                                        MaterialTheme.colorScheme
+                                            .surfaceVariant
+                                    }))
+                    }
+                }
+            } else {
+                LinearProgressIndicator(
+                    progress = {
+                        (stepIndex + 1).toFloat() /
+                            detail.steps.size.coerceAtLeast(1)
+                    },
+                    modifier = Modifier.fillMaxWidth().height(6.dp)
+                        .clip(RoundedCornerShape(999.dp)),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme
+                        .surfaceVariant,
+                )
+            }
             Spacer(Modifier.height(16.dp))
             // Ingredients stay pinned at the top in small text.
             if (detail.ingredients.isNotEmpty()) {
@@ -665,11 +769,16 @@ fun CookingScreen(
                         .border(1.dp,
                             MaterialTheme.colorScheme.outlineVariant,
                             RoundedCornerShape(House.Radius))
-                        .padding(12.dp),
+                        .padding(14.dp),
                 ) {
+                    Column {
+                    Text("Ingredients",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        detail.ingredients.take(12).joinToString(" · ") {
-                            ingredientLine(it, 1.0,
+                        detail.ingredients.filter { ingredientHeading(it) == null }.take(12).joinToString(" · ") {
+                            ingredientLine(it, scale,
                                 settings.indonesianFirst)
                         },
                         style = MaterialTheme.typography.bodySmall,
@@ -677,11 +786,14 @@ fun CookingScreen(
                             .onSurfaceVariant,
                         maxLines = 4,
                     )
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
             }
             Box(Modifier.weight(1f)) {
-                Text(step.text, fontSize = 26.sp, lineHeight = 36.sp)
+                Text(step.text, fontSize = 27.sp, lineHeight = 38.sp,
+                    fontWeight = androidx.compose.ui.text.font
+                        .FontWeight.Medium)
             }
             // One-tap timers read from the step text.
             val stepTimers = timersInStep(step.text)
@@ -697,7 +809,8 @@ fun CookingScreen(
                                     timer.seconds)
                                 store.notice = "Timer started."
                             },
-                            icon = Icons.Filled.Timer)
+                            icon = Icons.Filled.Timer,
+                            selected = true)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -713,6 +826,7 @@ fun CookingScreen(
                     },
                     label = { Text("Minutes") },
                     singleLine = true,
+                    shape = FieldShape, colors = zayiFieldColors(),
                     modifier = Modifier.width(130.dp),
                 )
                 BorderedButton(
@@ -744,7 +858,7 @@ fun CookingScreen(
                     ) {
                         Icon(Icons.Filled.Timer,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary)
+                            tint = MaterialTheme.colorScheme.secondary)
                         Spacer(Modifier.width(8.dp))
                         Text(
                             "${timer.label} · " +
@@ -767,18 +881,18 @@ fun CookingScreen(
                 BorderedButton(
                     text = "Back",
                     onClick = { if (stepIndex > 0) stepIndex-- },
-                    enabled = stepIndex > 0,
+                    enabled = stepIndex > 0, tall = true,
                     modifier = Modifier.weight(1f))
                 if (stepIndex < detail.steps.size - 1) {
                     PrimaryButton(
                         text = "Next step",
-                        onClick = { stepIndex++ },
+                        onClick = { stepIndex++ }, tall = true,
                         modifier = Modifier.weight(2f))
                 } else {
                     PrimaryButton(
                         text = "Done",
                         onClick = { showDone = true },
-                        icon = Icons.Filled.Check,
+                        icon = Icons.Filled.Check, tall = true,
                         modifier = Modifier.weight(2f))
                 }
             }
@@ -797,6 +911,7 @@ fun CookingScreen(
                         value = note,
                         onValueChange = { note = it },
                         label = { Text("Add a note (optional)") },
+                        shape = FieldShape, colors = zayiFieldColors(),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

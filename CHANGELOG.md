@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.6
+- New herb-and-chili kitchen look, light and dark. Food photos lead.
+- Start cooking stays at the bottom of the recipe page.
+- Bigger, clearer buttons with pressed and loading states.
+  Filter chips stay compact.
+- Cooking mode shows step progress and clearer timers.
+- Loading, empty, and error screens now guide the next tap.
+
+## 1.0.5
+- Scale fixes amounts with unit touching the number ("350-400g ayam") and mixed numbers ("1 1/2 sdm").
+
+## 1.0.4
+- Scale works on every ingredient line, including display-only amounts like "350 gr paha ayam".
+- Less can go to ½ serving. Chosen scale carries into Start cooking.
+
+## 1.0.3
+- Recipe photos load faster: shared 256 MB on-device image cache, home photos prefetched, smaller decode size, shorter fade.
+- Ingredient section headings (Bahan Isi, Bahan Bumbu) show as headings, no checkbox.
+
 ## 1.0.2 — 2026-12-07
 
 Smaller, tighter screens.

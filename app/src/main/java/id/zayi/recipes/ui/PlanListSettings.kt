@@ -90,7 +90,7 @@ fun ShoppingScreen(
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(16.dp)) {
             Text("Shopping list",
-                style = MaterialTheme.typography.titleLarge)
+                style = MaterialTheme.typography.headlineSmall)
             Text(
                 if (store.offline) {
                     "Offline. Changes save on this phone and sync later."
@@ -109,12 +109,13 @@ fun ShoppingScreen(
                     onValueChange = { newItem = it },
                     label = { Text("Add an item, for example tisu dapur") },
                     singleLine = true,
+                    shape = FieldShape, colors = zayiFieldColors(),
                     modifier = Modifier.weight(1f),
                 )
                 PrimaryButton(
                     text = "Add",
-                    icon = Icons.Filled.Add,
-                    enabled = newItem.isNotBlank() && !busy,
+                    icon = Icons.Filled.Add, loading = busy,
+                    enabled = newItem.isNotBlank(),
                     onClick = {
                         val note = newItem.trim()
                         if (note.isBlank()) return@PrimaryButton
@@ -172,9 +173,9 @@ fun ShoppingScreen(
                     enabled = shopping?.items?.any { it.checked } == true,
                     onClick = { clearAsk = true },
                     modifier = Modifier.weight(1f))
-                BorderedButton(
-                    text = "Refresh",
+                IconActionButton(
                     icon = Icons.Filled.Refresh,
+                    label = "Refresh list",
                     onClick = { store.refreshShopping() })
             }
         }
@@ -292,7 +293,8 @@ private fun ShoppingRow(
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant,
                 RoundedCornerShape(House.Radius))
             .clickable(role = Role.Checkbox, onClick = onToggle)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(start = 12.dp, end = 4.dp,
+                top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = checked, onCheckedChange = { onToggle() })
@@ -310,8 +312,8 @@ private fun ShoppingRow(
                 MaterialTheme.colorScheme.onSurface
             },
             modifier = Modifier.weight(1f))
-        BorderedButton(text = "Remove", icon = Icons.Filled.Close,
-            onClick = onDelete)
+        IconActionButton(icon = Icons.Filled.Close,
+            label = "Remove item", onClick = onDelete)
     }
 }
 
@@ -364,7 +366,7 @@ fun PlanScreen(
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(16.dp)) {
             Text("Meal plan",
-                style = MaterialTheme.typography.titleLarge)
+                style = MaterialTheme.typography.headlineSmall)
             Text(
                 "Week of ${weekStart.format(rangeFormatter)} to " +
                     weekStart.plusDays(6).format(rangeFormatter) +
@@ -387,7 +389,8 @@ fun PlanScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PrimaryButton(
                     text = "Shopping list from this week",
-                    enabled = !busy &&
+                    loading = busy, tall = true,
+                    enabled =
                         plan?.entries?.any { it.slug.isNotBlank() } == true,
                     onClick = {
                         busy = true
@@ -412,7 +415,7 @@ fun PlanScreen(
                     modifier = Modifier.weight(1f))
                 BorderedButton(
                     text = "Copy last week",
-                    enabled = !busy,
+                    loading = busy, tall = true,
                     onClick = {
                         busy = true
                         scope.launch {
@@ -452,7 +455,7 @@ fun PlanScreen(
                     val isToday = date == LocalDate.now()
                     Column(
                         Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(House.Radius))
+                            .clip(RoundedCornerShape(House.CardRadius))
                             .background(MaterialTheme.colorScheme.surface)
                             .border(
                                 if (isToday) 2.dp else 1.dp,
@@ -462,13 +465,19 @@ fun PlanScreen(
                                     MaterialTheme.colorScheme
                                         .outlineVariant
                                 },
-                                RoundedCornerShape(House.Radius))
-                            .padding(12.dp),
+                                RoundedCornerShape(House.CardRadius))
+                            .padding(14.dp),
                     ) {
-                        Text(
-                            date.format(dayFormatter) +
-                                if (isToday) " · Today" else "",
-                            style = MaterialTheme.typography.titleMedium)
+                        Row(
+                            verticalAlignment =
+                                Alignment.CenterVertically,
+                            horizontalArrangement =
+                                Arrangement.spacedBy(8.dp)) {
+                            Text(date.format(dayFormatter),
+                                style = MaterialTheme.typography
+                                    .titleMedium)
+                            if (isToday) MetaChip("Today")
+                        }
                         val slots = if (settings.showLunchInPlan) {
                             listOf("lunch", "dinner")
                         } else {
@@ -566,9 +575,10 @@ private fun PlanSlot(
                     imageUrl = store.api.imageUrl(entry.slug),
                     authHeader = store.api.authHeader(),
                     title = entry.title,
-                    modifier = Modifier.size(56.dp))
+                    corner = 14.dp,
+                    modifier = Modifier.size(64.dp))
                 Text(entry.title,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f))
             }
             Spacer(Modifier.height(8.dp))
@@ -595,7 +605,7 @@ fun SettingsScreen(store: AppStore, onShowUpdate: () -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Settings", style = MaterialTheme.typography.titleLarge)
+        Text("Settings", style = MaterialTheme.typography.headlineSmall)
         Text(
             "Signed in as ${store.secrets.username.ifBlank { "you" }}",
             style = MaterialTheme.typography.bodyMedium,
@@ -693,21 +703,28 @@ fun SettingsScreen(store: AppStore, onShowUpdate: () -> Unit) {
                 modifier = Modifier.weight(1f))
             if (badge != null) {
                 Box(Modifier.size(12.dp).clip(CircleShape)
-                    .background(Color.Red))
+                    .background(MaterialTheme.colorScheme.secondary))
                 Text("Update $badge waits",
                     color = MaterialTheme.colorScheme.primary)
             }
         }
-        BorderedButton(
-            text = "Check for updates",
-            onClick = onShowUpdate,
-            modifier = Modifier.fillMaxWidth())
+        if (badge != null) {
+            PrimaryButton(
+                text = "Update to $badge",
+                onClick = onShowUpdate, tall = true,
+                modifier = Modifier.fillMaxWidth())
+        } else {
+            BorderedButton(
+                text = "Check for updates",
+                onClick = onShowUpdate,
+                modifier = Modifier.fillMaxWidth())
+        }
         BorderedButton(
             text = "Changelog",
             onClick = { changelogAsk = true },
             modifier = Modifier.fillMaxWidth())
         BorderedButton(
-            text = "Sign out",
+            text = "Sign out", danger = true,
             onClick = { signOutAsk = true },
             modifier = Modifier.fillMaxWidth())
     }
@@ -874,7 +891,7 @@ fun UpdateDialog(store: AppStore, onDismiss: () -> Unit) {
                     text = updateButtonLabel(
                         current.version, checking, downloading,
                         downloadedVersion),
-                    enabled = !downloading,
+                    loading = downloading,
                     onClick = {
                         if (downloadedVersion == current.version) {
                             scope.launch {

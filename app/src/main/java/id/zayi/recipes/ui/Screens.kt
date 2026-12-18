@@ -97,10 +97,8 @@ fun LoginScreen(store: AppStore) {
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(Icons.Filled.Restaurant, contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(56.dp))
-        Spacer(Modifier.height(16.dp))
+        BrandMark(size = 64.dp)
+        Spacer(Modifier.height(20.dp))
         Text("Zayi Recipes",
             style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
@@ -114,7 +112,8 @@ fun LoginScreen(store: AppStore) {
             onValueChange = { username = it },
             label = { Text("ID") },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            shape = FieldShape, colors = zayiFieldColors(),
+            modifier = Modifier.fillMaxWidth().height(60.dp),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         )
         Spacer(Modifier.height(12.dp))
@@ -123,7 +122,8 @@ fun LoginScreen(store: AppStore) {
             onValueChange = { password = it },
             label = { Text("Password") },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            shape = FieldShape, colors = zayiFieldColors(),
+            modifier = Modifier.fillMaxWidth().height(60.dp),
             visualTransformation = if (showPassword) {
                 VisualTransformation.None
             } else {
@@ -156,7 +156,8 @@ fun LoginScreen(store: AppStore) {
             text = if (busy) "Signing in…" else "Sign in",
             onClick = { signIn() },
             modifier = Modifier.fillMaxWidth(),
-            enabled = !busy && username.isNotBlank() &&
+            loading = busy, tall = true,
+            enabled = username.isNotBlank() &&
                 password.isNotBlank(),
         )
     }
@@ -193,24 +194,28 @@ fun HomeScreen(
             ) {
                 item {
                     Column(Modifier.padding(horizontal = 16.dp)) {
-                        Text("Zayi Recipes",
-                            style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            "${home.total} recipes · English and Indonesian",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme
-                                .onSurfaceVariant)
-                        if (store.offline) {
-                            Text("Offline. Showing saved recipes.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary)
+                        Text("What will you cook?",
+                            style = MaterialTheme.typography
+                                .headlineSmall)
+                        Spacer(Modifier.height(4.dp))
+                        Row(
+                            verticalAlignment =
+                                Alignment.CenterVertically,
+                            horizontalArrangement =
+                                Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                "${home.total} recipes · " +
+                                    "English and Indonesian",
+                                style = MaterialTheme.typography
+                                    .bodyMedium,
+                                color = MaterialTheme.colorScheme
+                                    .onSurfaceVariant)
+                            if (store.offline) {
+                                MetaChip("Offline")
+                            }
                         }
-                        Spacer(Modifier.height(12.dp))
-                        BorderedButton(
-                            text = "Search recipes",
-                            onClick = onSearch,
-                            icon = Icons.Filled.Search,
-                            modifier = Modifier.fillMaxWidth())
+                        Spacer(Modifier.height(14.dp))
+                        SearchBarButton(onClick = onSearch)
                     }
                 }
                 val rows = listOf(
@@ -224,7 +229,7 @@ fun HomeScreen(
                     item {
                         Column {
                             SectionTitle(
-                                title,
+                                title, inset = true,
                                 action = if (title == "Random Picks") {
                                     {
                                         BorderedButton(
@@ -256,7 +261,7 @@ fun HomeScreen(
                                             store.setFavourite(
                                                 card.slug, !card.favourite)
                                         },
-                                        modifier = Modifier.width(180.dp),
+                                        modifier = Modifier.width(192.dp),
                                     )
                                 }
                             }
@@ -378,14 +383,15 @@ fun SearchScreen(
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text("Search",
-                style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(8.dp))
+                style = MaterialTheme.typography.headlineSmall)
+            Spacer(Modifier.height(10.dp))
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
                 label = { Text("Ayam, chicken, santan…") },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                shape = FieldShape, colors = zayiFieldColors(),
+                modifier = Modifier.fillMaxWidth().height(60.dp),
                 leadingIcon = {
                     Icon(Icons.Filled.Search, contentDescription = null)
                 },
@@ -505,6 +511,10 @@ fun SearchScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                Text("Sort",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme
+                        .onSurfaceVariant)
                 for ((value, label) in listOf(
                     "match" to "Best match",
                     "fastest" to "Fastest",
@@ -557,9 +567,10 @@ fun SearchScreen(
                 if (page < pages) {
                     item {
                         BorderedButton(
-                            text = if (loading) "Loading…" else "Show more",
+                            text = if (loading) "Loading…"
+                            else "Show more",
                             onClick = { load(reset = false) },
-                            enabled = !loading,
+                            loading = loading,
                             modifier = Modifier.fillMaxWidth())
                     }
                 }
@@ -631,6 +642,7 @@ fun FilterPickerDialog(
                     onValueChange = { filter = it },
                     label = { Text("Filter") },
                     singleLine = true,
+                    shape = FieldShape, colors = zayiFieldColors(),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(12.dp))
@@ -649,9 +661,7 @@ fun FilterPickerDialog(
                                 onClick = { onPick(option) },
                                 modifier = Modifier.weight(1f))
                             Spacer(Modifier.width(8.dp))
-                            Text("${option.count}",
-                                color = MaterialTheme.colorScheme
-                                    .onSurfaceVariant)
+                            MetaChip("${option.count}")
                         }
                         Spacer(Modifier.height(6.dp))
                     }
@@ -672,7 +682,7 @@ fun FilterPickerDialog(
 fun BackBar(title: String, onBack: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BorderedButton(
@@ -681,7 +691,7 @@ fun BackBar(title: String, onBack: () -> Unit) {
             onClick = onBack,
             icon = Icons.AutoMirrored.Filled.ArrowBack)
         Spacer(Modifier.width(12.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium,
+        Text(title, style = MaterialTheme.typography.titleLarge,
             maxLines = 1)
     }
 }
